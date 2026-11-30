@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import posthog from '../lib/posthog';
 
 export interface AuthUser {
   id: string;
@@ -37,7 +38,10 @@ export const useAuthStore = create<AuthState>()(
         });
       },
       setUser: (user) => set({ user }),
-      clearSession: () => set({ accessToken: null, refreshToken: null, user: null }),
+      clearSession: () => {
+        posthog.reset();
+        set({ accessToken: null, refreshToken: null, user: null });
+      },
     }),
     { name: 'store-mgmt-auth' },
   ),

@@ -14,6 +14,7 @@ import {
   Boxes,
 } from 'lucide-react';
 import { api } from '../../lib/api';
+import posthog from '../../lib/posthog';
 import { useAuthStore } from '../../store/auth.store';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card, CardHeader, CardTitle, CardBody } from '../../components/ui/Card';
@@ -72,7 +73,11 @@ export default function MaterialsPage() {
       const res = await api.post('/materials', data);
       return res.data;
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      posthog.capture('material_created', {
+        minimum_stock: variables.minimumStock,
+        has_barcode: Boolean(variables.barcode),
+      });
       queryClient.invalidateQueries({ queryKey: ['materials'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setIsModalOpen(false);
@@ -87,6 +92,7 @@ export default function MaterialsPage() {
       return res.data;
     },
     onSuccess: () => {
+      posthog.capture('material_category_created');
       queryClient.invalidateQueries({ queryKey: ['categories'] });
       setIsCatModalOpen(false);
       setNewCatName('');

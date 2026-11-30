@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuthStore } from '../store/auth.store';
+import posthog, { posthogLogger } from '../lib/posthog';
 import { Button } from '../components/ui/Button';
 
 export default function LoginPage() {
@@ -49,7 +50,20 @@ export default function LoginPage() {
         return;
       } else {
         const res = await api.post('/auth/login', { email, password });
-        setSession(res.data.data || res.data);
+        const session = res.data.data || res.data;
+        const user = session?.user;
+
+        setSession(session);
+        if (user?.id) {
+          posthog.identify(user.id, {
+            email: user.email,
+            name: user.fullName,
+            role: user.role,
+          });
+          posthogLogger.info('authenticated session established', {
+            authentication_method: 'password',
+          });
+        }
       }
       navigate('/');
     } catch (err: any) {

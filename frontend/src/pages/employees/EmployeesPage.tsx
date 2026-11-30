@@ -14,6 +14,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { api } from '../../lib/api';
+import posthog from '../../lib/posthog';
 import { useAuthStore } from '../../store/auth.store';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card, CardHeader, CardTitle, CardDescription, CardBody } from '../../components/ui/Card';
@@ -81,7 +82,12 @@ export default function EmployeesPage() {
       const res = await api.post('/employees', data);
       return res.data;
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      posthog.capture('employee_created', {
+        has_email: Boolean(variables.email),
+        has_phone: Boolean(variables.phone),
+        has_position: Boolean(variables.position),
+      });
       queryClient.invalidateQueries({ queryKey: ['employees'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setIsEmpModalOpen(false);
@@ -95,6 +101,7 @@ export default function EmployeesPage() {
       return res.data;
     },
     onSuccess: () => {
+      posthog.capture('department_created');
       queryClient.invalidateQueries({ queryKey: ['departments'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setIsDeptModalOpen(false);

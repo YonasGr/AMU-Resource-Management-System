@@ -19,6 +19,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { api } from '../../lib/api';
+import posthog from '../../lib/posthog';
 import { useAuthStore } from '../../store/auth.store';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card, CardHeader, CardTitle, CardBody } from '../../components/ui/Card';
@@ -96,7 +97,10 @@ export default function RequestsPage() {
       const res = await api.post('/requests', data);
       return res.data;
     },
-    onSuccess: (data: any) => {
+    onSuccess: (data: any, variables) => {
+      posthog.capture('material_request_submitted', {
+        item_count: variables.items.length,
+      });
       queryClient.invalidateQueries({ queryKey: ['material-requests'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setIsModalOpen(false);
@@ -130,6 +134,9 @@ export default function RequestsPage() {
       return res.data;
     },
     onSuccess: (data: any, variables) => {
+      posthog.capture('material_request_reviewed', {
+        decision: variables.action.toLowerCase(),
+      });
       queryClient.invalidateQueries({ queryKey: ['material-requests'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setFeedback({
@@ -157,6 +164,7 @@ export default function RequestsPage() {
       return res.data;
     },
     onSuccess: (data: any) => {
+      posthog.capture('material_request_issued');
       queryClient.invalidateQueries({ queryKey: ['material-requests'] });
       queryClient.invalidateQueries({ queryKey: ['materials'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });

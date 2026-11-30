@@ -9,11 +9,12 @@ RUN apk add --no-cache openssl python3 make g++
 
 RUN npm install -g pnpm
 
-COPY package.json ./
+COPY package.json pnpm-workspace.yaml ./
 RUN pnpm install
 
 COPY . .
 
+ENV DISABLE_ERD=true
 RUN pnpm prisma:generate
 
 EXPOSE 3000

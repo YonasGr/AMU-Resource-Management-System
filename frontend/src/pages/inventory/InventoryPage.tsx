@@ -25,6 +25,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { api } from "../../lib/api";
+import posthog, { posthogLogger } from "../../lib/posthog";
 import { useAuthStore } from "../../store/auth.store";
 import {
   Card,
@@ -363,7 +364,13 @@ export default function InventoryPage() {
       const res = await api.post("/inventory/receipts", data);
       return res.data;
     },
-    onSuccess: (data: any) => {
+    onSuccess: (data: any, variables) => {
+      posthog.capture("inventory_receipt_created", {
+        quantity: variables.quantityReceived,
+      });
+      posthogLogger.info("inventory receipt created", {
+        quantity: variables.quantityReceived,
+      });
       queryClient.invalidateQueries({ queryKey: ["materials"] });
       queryClient.invalidateQueries({ queryKey: ["inventory-transactions"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
@@ -391,7 +398,11 @@ export default function InventoryPage() {
     mutationFn: async (data: any) => {
       return postPhysicalMovement("/inventory/stock-out", data);
     },
-    onSuccess: (data: any) => {
+    onSuccess: (data: any, variables) => {
+      posthog.capture("inventory_stock_out_recorded", {
+        quantity: variables.quantity,
+        queued_offline: Boolean(data?.queued),
+      });
       queryClient.invalidateQueries({ queryKey: ["materials"] });
       queryClient.invalidateQueries({ queryKey: ["inventory-transactions"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
@@ -419,7 +430,11 @@ export default function InventoryPage() {
     mutationFn: async (data: any) => {
       return postPhysicalMovement("/inventory/return", data);
     },
-    onSuccess: (data: any) => {
+    onSuccess: (data: any, variables) => {
+      posthog.capture("inventory_return_recorded", {
+        quantity: variables.quantity,
+        queued_offline: Boolean(data?.queued),
+      });
       queryClient.invalidateQueries({ queryKey: ["materials"] });
       queryClient.invalidateQueries({ queryKey: ["material-requests"] });
       queryClient.invalidateQueries({ queryKey: ["inventory-transactions"] });
@@ -451,7 +466,12 @@ export default function InventoryPage() {
     mutationFn: async (data: any) => {
       return postPhysicalMovement("/inventory/adjustment", data);
     },
-    onSuccess: (data: any) => {
+    onSuccess: (data: any, variables) => {
+      posthog.capture("inventory_adjustment_recorded", {
+        new_quantity: variables.newQuantity,
+        reason_code: variables.reasonCode,
+        queued_offline: Boolean(data?.queued),
+      });
       queryClient.invalidateQueries({ queryKey: ["materials"] });
       queryClient.invalidateQueries({ queryKey: ["inventory-transactions"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
@@ -479,7 +499,11 @@ export default function InventoryPage() {
     mutationFn: async (data: any) => {
       return postPhysicalMovement("/inventory/transfer", data);
     },
-    onSuccess: (data: any) => {
+    onSuccess: (data: any, variables) => {
+      posthog.capture("inventory_transfer_recorded", {
+        quantity: variables.quantity,
+        queued_offline: Boolean(data?.queued),
+      });
       queryClient.invalidateQueries({ queryKey: ["materials"] });
       queryClient.invalidateQueries({ queryKey: ["inventory-transactions"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
@@ -527,7 +551,15 @@ export default function InventoryPage() {
     },
     onSuccess: (
       result: BatchMovementResult & { succeeded?: number; failed?: number },
+      variables,
     ) => {
+      posthog.capture("inventory_batch_posted", {
+        operation: variables.operation.toLowerCase(),
+        line_count: variables.lines.length,
+        succeeded_count: result.succeeded ?? 0,
+        failed_count: result.failed ?? 0,
+        queued_offline: Boolean(result.queued),
+      });
       queryClient.invalidateQueries({ queryKey: ["materials"] });
       queryClient.invalidateQueries({ queryKey: ["inventory-transactions"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });

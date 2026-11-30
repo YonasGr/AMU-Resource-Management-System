@@ -21,6 +21,7 @@ import {
   Info,
 } from 'lucide-react';
 import { api } from '../../lib/api';
+import posthog, { posthogLogger } from '../../lib/posthog';
 import { useAuthStore } from '../../store/auth.store';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
@@ -179,6 +180,18 @@ export default function ReportsPage() {
   // Clean UTF-8 CSV Export honoring active selected columns
   const handleExportCSV = () => {
     if (filteredRows.length === 0 || activeColumns.length === 0) return;
+
+    posthog.capture('report_exported', {
+      report_type: reportType,
+      row_count: filteredRows.length,
+      column_count: activeColumns.length,
+      format: 'csv',
+    });
+    posthogLogger.info('report csv export started', {
+      report_type: reportType,
+      row_count: filteredRows.length,
+      column_count: activeColumns.length,
+    });
 
     const escapeCSV = (val: string | number | null | undefined): string => {
       if (val === null || val === undefined) return '""';

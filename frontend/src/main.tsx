@@ -15,6 +15,7 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 import { AppShell } from "./components/layout/AppShell";
 import "./index.css";
 import "./lib/api";
+import "./lib/posthog";
 
 const queryClient = new QueryClient({
   defaultOptions: {

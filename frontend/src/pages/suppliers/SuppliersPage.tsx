@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { api } from '../../lib/api';
+import posthog from '../../lib/posthog';
 import { useAuthStore } from '../../store/auth.store';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card, CardHeader, CardTitle, CardDescription, CardBody } from '../../components/ui/Card';
@@ -51,7 +52,13 @@ export default function SuppliersPage() {
       const res = await api.post('/suppliers', data);
       return res.data;
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      posthog.capture('supplier_created', {
+        has_contact_person: Boolean(variables.contactPerson),
+        has_email: Boolean(variables.email),
+        has_phone: Boolean(variables.phone),
+        has_address: Boolean(variables.address),
+      });
       queryClient.invalidateQueries({ queryKey: ['suppliers'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setIsModalOpen(false);
